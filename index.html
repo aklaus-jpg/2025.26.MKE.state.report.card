@@ -248,13 +248,18 @@ function ratingBlock(s, showName){
   return h;
 }
 const BAND_WORD = {"K-5":"elementary schools","6-8":"middle schools","9-12":"high schools","K-8":"K–8 schools","6-12":"6–12 schools","K-12":"K–12 schools"};
-function rankPhrase(p, band, calc){   // calc = true when the rank is our calculation, not DPI's printed figure
+/* Growth rank wording. p = share of schools with the same or lower growth score (DPI's "same or higher than p%").
+   At or above 50: "grew as much as or more than p%" (ties counted, as DPI does).
+   Below 50: "grew less than (100 - p)%" -- those schools all had strictly higher scores, so this is exact.
+   DPI's own figure keeps its decimal; our calculation is rounded and says "about". */
+function rankPhrase(p, band, calc){
   const kind = BAND_WORD[band], one = kind.replace(/s$/, "");
-  if (p >= 100 && calc) return 'had among the highest growth of any Wisconsin ' + one;     // top, our calculation
-  if (p >= 100) return 'grew as much as or more than every other Wisconsin ' + one;      // top, DPI's own figure
-  const better = p >= 50, n = Math.round(better ? p : 100 - p);
-  if (n >= 100) return 'grew less than nearly every other Wisconsin ' + one;              // bottom of the state
-  return 'grew '+(better?'more':'less')+' than about '+n+' out of 100 Wisconsin '+kind;
+  if (p >= 100) return calc ? 'had among the highest growth of any Wisconsin ' + one
+                            : 'grew as much as or more than every other Wisconsin ' + one;
+  const top = p >= 50, x = top ? p : 100 - p;
+  const num = calc ? 'about ' + Math.round(x) + '%' : (Math.round(x * 10) / 10).toFixed(1) + '%';
+  if (calc && !top && Math.round(x) >= 100) return 'grew less than nearly every other Wisconsin ' + one;
+  return (top ? 'grew as much as or more than ' : 'grew less than ') + num + ' of Wisconsin ' + kind;
 }
 function growthSentence(s){
   if (s.gP == null || s.wG == null) return "";                 // no rank or no weight: no sentence
@@ -347,7 +352,7 @@ function rankLine(label, p){
   if (p == null) return '<div class="mrow"><div class="nmL">'+label+': Not listed</div></div>';
   const r = Math.round(p);
   // reading/math ranks are always our calculation: soft wording at the very top
-  let ph = p >= 100 ? "among the highest growth in the state" : rankPhrase(p, BAND_FOR_LINE, true).replace(/ Wisconsin .*$/, "");
+  let ph = p >= 100 ? "among the highest growth in the state" : rankPhrase(p, BAND_FOR_LINE, true).replace(/ of Wisconsin .*$/, " of schools").replace(/ Wisconsin .*$/, "");
   if (/every other$/.test(ph)) ph += " school";   // bottom wording needs a noun
   return '<div class="mrow"><div class="nmL">'+label+': '+ph+'</div>' +
     '<div class="rl" role="img" aria-label="'+label+' growth rank: as good as or better than '+r+' of every 100 schools"><div class="mid"></div><div class="dot" style="left:'+Math.min(98, Math.max(2, p))+'%"></div></div>' +
