@@ -257,15 +257,18 @@ function rankPhrase(p, band, calc){
   if (p >= 100) return calc ? 'had among the highest growth of any Wisconsin ' + one
                             : 'grew as much as or more than every other Wisconsin ' + one;
   const top = p >= 50, x = top ? p : 100 - p;
-  const num = calc ? 'about ' + Math.round(x) + '%' : (Math.round(x * 10) / 10).toFixed(1) + '%';
-  if (calc && !top && Math.round(x) >= 100) return 'grew less than nearly every other Wisconsin ' + one;
-  return (top ? 'grew as much as or more than ' : 'grew less than ') + num + ' of Wisconsin ' + kind;
+  const num = 'about ' + Math.round(x) + '%';
+  if (!top && Math.round(x) >= 100) return 'grew less than nearly every other Wisconsin ' + one;
+  return (top ? 'grew at the same rate as or more than ' : 'grew less than ') + num + ' of Wisconsin ' + kind;
 }
 function growthSentence(s){
   if (s.gP == null || s.wG == null) return "";                 // no rank or no weight: no sentence
   const pctW = Math.round(s.wG * 100);                          // e.g. 0.45 -> 45
   const tail = rankPhrase(s.gP, s.band, s.gSrc === "calc");
-  return '<p class="rsent">'+pctW+'% of this rating is based on how much students improved on state tests in a year. '+esc(s.name)+' '+tail+'.</p>';
+  const flagged = s.private && s.ed != null && s.ed <= 0.05;      // caveat box covers these
+  const edLine = (s.ed == null || flagged) ? '' :
+    ' DPI counts growth more heavily at schools with more economically disadvantaged students.</p><p class="rsent"><b>'+esc(s.name)+': '+Math.round(s.ed*100)+'% economically disadvantaged.</b>';
+  return '<p class="rsent">'+pctW+'% of this rating is based on how much students improved on state tests in a year. '+esc(s.name)+' '+tail+'.'+edLine+'</p>';
 }
 /* Points breakdown: points earned = DPI score x DPI weight; max points = 100 x weight.
    LABELS are placeholders until Alex approves the wording. */
